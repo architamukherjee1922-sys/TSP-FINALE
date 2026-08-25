@@ -18,8 +18,13 @@ const userSchema = new mongoose.Schema({
     required: [true, "Please provide a password"],
     minlength: 6, 
   },
+  favourites: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Post",
+    },
+  ],
 });
-
 
 const User = mongoose.model("User", userSchema);
 module.exports = User;

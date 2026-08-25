@@ -5,12 +5,12 @@ const Post = require("../models/Post");
 
 const createPost = async (req, res) => {
   try {
-    const { title, content } = req.body;
+    const { title, content, category } = req.body;
 
-    // Check if both fields are provided
-    if (!title || !content) {
+    // Check if all fields are provided
+    if (!title || !content || !category) {
       return res.status(400).json({
-        message: "Please provide title and content"
+        message: "Please provide title, content and category"
       });
     }
 
@@ -18,6 +18,7 @@ const createPost = async (req, res) => {
     const post = await Post.create({
       title,
       content,
+      category,
       author: req.user._id,
     });
 
@@ -37,7 +38,10 @@ const createPost = async (req, res) => {
 
 const getAllPosts = async (req, res) => {
   try {
-    const posts = await Post.find()
+    const { category } = req.query;
+    const filter = category ? { category } : {};
+
+    const posts = await Post.find(filter)
       .populate("author", "name")
       .sort({ createdAt: -1 });
 
@@ -142,6 +146,40 @@ const getPostById = async (req, res) => {
   }
 };
 
+// ADD/REMOVE A POST TO FAVOURITES
+const addFavourite = async (req, res) => {
+  try {
+    const postId = req.params.id;
+
+    const post = await Post.findById(postId);
+    if (!post) {
+      return res.status(404).json({ message: "Post not found" });
+    }
+
+    const User = require("../models/User");
+    const user = await User.findById(req.user._id);
+
+    const alreadyFavourited = user.favourites.some(
+      (favId) => favId.toString() === postId
+    );
+
+    if (alreadyFavourited) {
+      return res.status(400).json({ message: "Post already in favourites" });
+    }
+
+    user.favourites.push(postId);
+    await user.save();
+
+    res.status(200).json({
+      message: "Post added to favourites",
+      favourites: user.favourites,
+    });
+  } catch (error) {
+    console.error("Add favourite error:", error.message);
+    res.status(500).json({ message: "Server error while adding favourite" });
+  }
+};
+
 module.exports = {
   getAllPosts,
   getMyPosts,
@@ -149,5 +187,6 @@ module.exports = {
   createPost,
   updatePost,
   deletePost,
+  addFavourite,
 };
 

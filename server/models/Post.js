@@ -15,6 +15,11 @@ const postSchema = new mongoose.Schema({
     ref: "User", // This tells Mongoose to link to the User model
     required: true,
   },
+  category: {
+    type: String,
+    required: [true, "Please provide a category"],
+    enum: ["Technology", "Education", "Entertainment", "Sports", "Lifestyle", "General"],
+  },
   createdAt: {
     type: Date,
     default: Date.now, // Automatically set to current date/time
